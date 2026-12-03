@@ -1,4 +1,4 @@
-const VERSION = 'top-v1';
+const VERSION = 'top-v3';
 const FILES = [
   "./",
   "app.js",
@@ -19,6 +19,8 @@ const FILES = [
   "data/cal/2040.json",
   "data/little-office.json",
   "data/rule.json",
+  "data/exercises.json",
+  "data/prayers.json",
   "fonts/eb-garamond-latin-400-italic.woff2",
   "fonts/eb-garamond-latin-400-normal.woff2",
   "fonts/eb-garamond-latin-600-italic.woff2",

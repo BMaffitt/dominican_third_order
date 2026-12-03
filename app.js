@@ -100,7 +100,8 @@
         card('#/office/' + HOUR_BY_CLOCK(), '✠', 'Little Office of the Blessed Virgin Mary', 'Begin at the current Hour: ' + HOUR_EN[HOUR_BY_CLOCK()] + ' · Latin and English') +
         card('#/office', '', 'All Hours of the Little Office', 'Matins to Compline, Litany, and prayers before and after', true) +
         card('#/rule', '§', 'The Rule of the Third Order', 'Secular Third Order of St. Dominic · 1923') +
-        card('#/prayers', '☼', 'Morning and Evening Prayers', 'Coming soon', false, true) +
+        card('#/prayers/' + (new Date().getHours() >= 14 ? 'evening-prayers' : 'morning-prayers'), '☼', 'Morning and Evening Prayers', 'Acts of faith, hope and love, litanies, examination of conscience') +
+        card('#/exercises', '✦', 'Spiritual Exercises of the Day', 'Morning resolutions, Mass, examens, spiritual reading, mortification') +
       '</div>' +
       '<p class="foot">Calendar: Dominican Rite, 1962 rubrics.<br>' +
       'Little Office of the Blessed Virgin Mary of the Dominican Order.</p>'
@@ -184,9 +185,40 @@
     if (anchor) { const el = $('#ch' + anchor); if (el) setTimeout(() => el.scrollIntoView(), 0); }
   }
 
-  function prayers() {
-    crumbs('<a href="#/">Home</a> › Prayers');
-    show('<div class="title"><h1>Morning and Evening Prayers</h1></div><div class="soonbox">These prayers will be added soon.</div>');
+  /* ---------- reading pages (prayers, history, exercises) ---------- */
+  function block(b) {
+    switch (b.t) {
+      case 'h2': return '<h2 class="pt">' + b.x + '</h2>';
+      case 'h3': return '<h3 class="ps">' + b.x + '</h3>';
+      case 'rub': return '<p class="rub">' + b.x + '</p>';
+      case 'q': return '<blockquote class="q">' + b.x + '</blockquote>';
+      case 'pr': return '<p class="pr">' + b.x + '</p>';
+      case 'n': return '<p class="np">' + b.x.replace(/^(\d+\.|The \w+|Lastly, the \w+)/, '<b>$1</b>') + '</p>';
+      case 'note': return '<p class="edn">' + b.x + '</p>';
+      case 'v': return '<p class="vr-l"><i class="r vr">℣.</i> ' + b.x + '</p>';
+      case 'r': return '<p class="vr-l"><i class="r vr">℟.</i> ' + b.x + '</p>';
+      case 'l': return '<p class="lit">' + b.x + (b.r ? ' <i class="lr">' + b.r + '</i>' : '') + '</p>';
+      default: return '<p class="tx">' + b.x + '</p>';
+    }
+  }
+  async function reading(file, secId, base, crumb) {
+    const D = await getJSON('data/' + file + '.json');
+    const multi = D.sections.length > 1;
+    let sec = D.sections.find(x => x.id === secId);
+    if (!sec) sec = multi && file === 'prayers' ? D.sections[new Date().getHours() >= 14 ? 1 : 0] : D.sections[0];
+    crumbs('<a href="#/">Home</a> › ' + crumb);
+    const tabs = multi ? '<div class="seg tabs">' + D.sections.map(x => '<a href="#/' + base + '/' + x.id + '"' +
+      (x === sec ? ' class="on"' : '') + '>' + x.title + '</a>').join('') + '</div>' : '';
+    const heads = sec.blocks.filter(b => b.t === 'h2');
+    const toc = heads.length > 4 ? '<details class="jump"><summary>Contents</summary><ol>' + heads.map((h, k) =>
+      '<li><a href="#" data-j="' + k + '">' + h.x + '</a></li>').join('') + '</ol></details>' : '';
+    show('<div class="title"><img class="orn" src="img/shield-sm.png" alt=""><h1>' + (multi ? sec.title : D.title) + '</h1>' +
+      '<div class="sub">' + D.sub + '</div></div>' + tabs + toc +
+      '<article class="read">' + sec.blocks.map(block).join('') + '</article>' +
+      '<div class="fleuron">✠</div><p class="foot">From <i>' + D.source + '</i>.</p>');
+    document.querySelectorAll('[data-j]').forEach(a => a.onclick = e => {
+      e.preventDefault(); const h = document.querySelectorAll('.read h2.pt')[+a.dataset.j]; if (h) h.scrollIntoView({ behavior: 'smooth' });
+    });
   }
 
   /* ---------- router ---------- */
@@ -196,7 +228,8 @@
       if (p[0] === 'office') { p[1] ? await hour(p[1]) : await officeIndex(); }
       else if (p[0] === 'rule') await rule(p[1]);
       else if (p[0] === 'calendar') await month(p[1] || todayISO().slice(0, 7));
-      else if (p[0] === 'prayers') prayers();
+      else if (p[0] === 'prayers') await reading('prayers', p[1], 'prayers', 'Prayers');
+      else if (p[0] === 'exercises') await reading('exercises', p[1], 'exercises', 'Spiritual Exercises');
       else await home();
     } catch (e) {
       show('<div class="soonbox">This page could not be loaded. Please connect to the internet once so it can be saved for offline use.</div>');
