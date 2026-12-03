@@ -45,6 +45,7 @@
     const l = store.get('lang', 'both');
     document.querySelectorAll('#langSeg button').forEach(b => b.classList.toggle('on', b.dataset.l === l));
     const off = $('.office'); if (off) setLangClass(off);
+    const bil = $('.read.bil'); if (bil) setLangClass(bil);
   }
   function setLangClass(el) {
     const l = store.get('lang', 'both');
@@ -75,45 +76,73 @@
     if (h < 15) return 'sexta'; if (h < 17) return 'nona'; if (h < 20) return 'vesperae'; return 'completorium';
   };
   const HOUR_EN = { matutinum: 'Matins', laudes: 'Lauds', prima: 'Prime', tertia: 'Terce', sexta: 'Sext', nona: 'None', vesperae: 'Vespers', completorium: 'Compline' };
+  const HOUR_LA = { matutinum: 'Ad Matutinum', laudes: 'Ad Laudes', prima: 'Ad Primam', tertia: 'Ad Tertiam', sexta: 'Ad Sextam', nona: 'Ad Nonam', vesperae: 'Ad Vesperas', completorium: 'Ad Completorium' };
+  const PEN = { fa: 'Fast and abstinence', f: 'Fast', a: 'Abstinence' };
+  function penance(e, long) {
+    if (!e || !e.p) return [];
+    const out = [];
+    e.p.forEach(t => {
+      if (PEN[t]) out.push('<span class="pen">' + PEN[t] + (long ? ' <small>(law of the Church)</small>' : '') + '</span>');
+      if (t === 'rv') out.push('<span class="pen rule">Fast of the Rule' + (long ? ' · ' + esc(e.rv) : '') + '</span>');
+      if (t === 'rf' && long) out.push('<span class="pen soft">Friday: fasting commended by the Rule</span>');
+    });
+    return out;
+  }
   async function home() {
     crumbs('');
     if (!homeDay) homeDay = todayISO();
-    const s = homeDay, info = await dayInfo(s), isToday = s === todayISO();
-    let feast = '<div class="feast">—</div><div class="meta">This date is outside the calendar (2026–2040).</div>';
-    let bar = '';
-    if (info) {
-      bar = '<div class="color" style="background:' + COLOR_HEX[info.col] + '"></div>';
-      feast = '<div class="feast">' + esc(info.f) + '</div>' +
-        '<div class="meta">' + (CLASS[info.c] ? esc(CLASS[info.c]) + ' · ' : '') +
-        '<span class="dot" style="background:' + COLOR_HEX[info.col] + '"></span>' + COLOR_EN[info.col] + '</div>' +
-        (info.m ? '<div class="comm">' + info.m.map(c => '<div><span class="r">Commemoratio:</span> ' + esc(c) + '</div>').join('') + '</div>' : '');
+    const s = homeDay, e = await dayInfo(s), isToday = s === todayISO(), hr = HOUR_BY_CLOCK();
+    let feast;
+    if (e) {
+      const pen = penance(e, true);
+      feast = (e.op ? '<div class="h-op">Feast of the Order</div>' : '') +
+        '<h1 class="h-feast">' + esc(e.f) + '</h1>' +
+        '<div class="h-meta">' + (CLASS[e.c] ? esc(CLASS[e.c]) + '<span class="sep">·</span>' : '') +
+        '<span class="dot" style="background:' + COLOR_HEX[e.col] + '"></span>' + COLOR_EN[e.col] + '</div>' +
+        (e.m ? '<div class="h-comm">' + e.m.map((c, i) => '<div><span class="r">Commemoratio</span> ' + esc(c) +
+          (e.mo && e.mo.includes(i) ? ' <span class="opmark" title="Saint of the Order">✠</span>' : '') + '</div>').join('') + '</div>' : '') +
+        (e.an ? '<div class="h-anniv"><span class="r">Anniversarium</span> ' + esc(e.an) + '</div>' : '') +
+        (pen.length ? '<div class="h-pen">' + pen.join('') + '</div>' : '');
+    } else feast = '<h1 class="h-feast">—</h1><div class="h-meta">This date is outside the calendar (2026–2040).</div>';
+    // week ahead
+    let week = '';
+    for (let i = 1; i <= 7; i++) {
+      const d = addDays(s, i), w = await dayInfo(d), dd = parse(d);
+      week += '<li><span class="wd">' + DAY_SH[dd.getDay()] + ' <b>' + dd.getDate() + '</b></span><span class="wf">' +
+        '<span class="cdot" style="background:' + (w ? COLOR_HEX[w.col] : 'transparent') + '"></span>' + (w ? esc(w.f) : '—') +
+        (w && w.op ? ' <span class="opmark">✠</span>' : '') + '</span><span class="wp">' + (w ? penance(w, false).join('') : '') + '</span></li>';
     }
+    const entry = (href, t, d, n) => '<a class="h-item" href="' + href + '"><span class="n">' + n + '</span><span class="t">' + t + '</span><span class="d">' + d + '</span></a>';
     show(
-      '<section class="today" aria-live="polite">' + bar +
-        '<div class="date">' + (isToday ? 'Today · ' : '') + enDate(s) + '</div>' +
-        '<div class="latin-date">' + laDate(s) + '</div>' + feast +
-        '<div class="daynav"><button id="pd" aria-label="Previous day">‹ Previous</button>' +
-        (isToday ? '<a href="#/calendar/' + s.slice(0, 7) + '">Calendar</a>' : '<button id="td">Today</button>') +
-        '<button id="nd" aria-label="Next day">Next ›</button></div>' +
+      '<section class="h-top" aria-live="polite">' +
+        '<div class="h-dateline"><button id="pd" class="h-arrow" aria-label="Previous day">‹</button>' +
+          '<div><div class="h-date">' + (isToday ? 'Today · ' : '') + enDate(s) + '</div><div class="h-ladate">' + laDate(s) + '</div></div>' +
+          '<button id="nd" class="h-arrow" aria-label="Next day">›</button></div>' +
+        '<div class="h-orn"><span></span><img src="img/shield-sm.png" alt=""><span></span></div>' + feast +
+        '<div class="h-links">' + (isToday ? '' : '<button id="td">Back to today</button><span class="sep">·</span>') +
+          '<a href="#/calendar/' + s.slice(0, 7) + '">The month’s calendar</a></div>' +
       '</section>' +
-      '<div class="cards">' +
-        card('#/office/' + HOUR_BY_CLOCK(), '✠', 'Little Office of the Blessed Virgin Mary', 'Begin at the current Hour: ' + HOUR_EN[HOUR_BY_CLOCK()] + ' · Latin and English') +
-        card('#/office', '', 'All Hours of the Little Office', 'Matins to Compline, Litany, and prayers before and after', true) +
-        card('#/rule', '§', 'The Rule of the Third Order', 'Secular Third Order of St. Dominic · 1923') +
-        card('#/prayers/' + (new Date().getHours() >= 14 ? 'evening-prayers' : 'morning-prayers'), '☼', 'Morning and Evening Prayers', 'Acts of faith, hope and love, litanies, examination of conscience') +
-        card('#/exercises', '✦', 'Spiritual Exercises of the Day', 'Morning resolutions, Mass, examens, spiritual reading, mortification') +
+      (isToday ? '<a class="h-now" href="#/office/' + hr + '"><span class="k">The Little Office · now</span><span class="la">' + HOUR_LA[hr] + '</span><span class="en">' + HOUR_EN[hr] + ' ›</span></a>' : '') +
+      '<div class="h-cols">' +
+        '<section class="h-group"><h2>Prayer</h2>' +
+          entry('#/office', 'The Little Office', 'Of the Blessed Virgin Mary, Dominican rite, Latin and English', 'I') +
+          entry('#/prayers/' + (new Date().getHours() >= 14 ? 'evening-prayers' : 'morning-prayers'), 'Morning and Evening Prayers', 'Acts of faith, hope and love; litanies; examination of conscience', 'II') +
+          entry('#/penitential', 'Penitential Psalms and Litany of the Saints', 'The seven psalms of penance and the great Litany, Latin and English', 'III') +
+          entry('#/devotions', 'Dominican Devotions', 'O Lumen, O Spem Miram, Litany of St. Dominic; St. Catherine, St. Rose, St. Thomas', 'IV') +
+        '</section>' +
+        '<section class="h-group"><h2>The Third Order</h2>' +
+          entry('#/rule', 'The Rule', 'Of the Secular Third Order of St. Dominic, 1923', 'I') +
+          entry('#/observances', 'Observances of the Tertiaries', 'The daily, monthly and yearly obligations of the Rule', 'II') +
+          entry('#/exercises', 'Spiritual Exercise of the Day', 'Resolutions, Mass, examens, spiritual reading, mortification', 'III') +
+          entry('#/calendar/' + todayISO().slice(0, 7), 'The Calendar', 'Dominican rite, 1962, with the fasts of the Church and the Rule', 'IV') +
+        '</section>' +
       '</div>' +
-      '<p class="foot">Calendar: Dominican Rite, 1962 rubrics.<br>' +
-      'Little Office of the Blessed Virgin Mary of the Dominican Order.</p>'
+      '<section class="h-week"><h2>The Week Ahead</h2><ul>' + week + '</ul></section>' +
+      '<p class="foot">Calendar of the Order of Preachers, 1962 rubrics. Fasts according to the Code of Canon Law (1917) and the Rule of 1923.</p>'
     );
     $('#pd').onclick = () => { homeDay = addDays(s, -1); home(); };
     $('#nd').onclick = () => { homeDay = addDays(s, 1); home(); };
     const td = $('#td'); if (td) td.onclick = () => { homeDay = todayISO(); home(); };
-  }
-  function card(href, ic, h, p, plain, soon) {
-    return '<a class="card' + (soon ? ' soon' : '') + '" href="' + href + '">' +
-      (plain ? '<div class="ic" style="background:transparent;border:1px solid var(--rule);color:var(--red)">☩</div>' : '<div class="ic">' + ic + '</div>') +
-      '<div><h3>' + h + '</h3><p>' + p + '</p></div><span class="chev">›</span></a>';
   }
 
   /* ---------- calendar month ---------- */
@@ -125,16 +154,20 @@
     let li = '';
     for (let d = 1; d <= n; d++) {
       const k = pad(m) + '-' + pad(d), s = y + '-' + k, e = data && data[k], dt = parse(s);
-      li += '<li' + (s === today ? ' class="is-today"' : '') + '><span class="bar-c col-' + (e ? e.col : 'white') + '"></span>' +
+      const pen = penance(e, false);
+      li += '<li' + (s === today ? ' class="is-today"' : '') + (e && e.op ? ' data-op="1"' : '') + '><span class="bar-c col-' + (e ? e.col : 'white') + '"></span>' +
         '<div class="d"><b>' + d + '</b><small>' + DAY_SH[dt.getDay()] + '</small></div><div class="f"><div class="n">' +
-        (e ? esc(e.f) : '—') + '</div><div class="k">' + (e && CLASS[e.c] ? CLASS[e.c] : '') +
-        (e && e.m ? ' · Commemoratio: ' + e.m.map(esc).join('; ') : '') + '</div></div></li>';
+        (e ? esc(e.f) : '—') + (e && e.op ? ' <span class="opmark" title="Feast of the Order">✠</span>' : '') + '</div><div class="k">' + (e && CLASS[e.c] ? CLASS[e.c] : '') +
+        (e && e.m ? ' · Commemoratio: ' + e.m.map((c, i) => esc(c) + (e.mo && e.mo.includes(i) ? ' <span class="opmark">✠</span>' : '')).join('; ') : '') + '</div>' +
+        (e && e.an ? '<div class="k an">' + esc(e.an) + '</div>' : '') +
+        (pen.length ? '<div class="k pens">' + pen.join('') + '</div>' : '') + '</div></li>';
     }
     const prev = m === 1 ? (y - 1) + '-12' : y + '-' + pad(m - 1), next = m === 12 ? (y + 1) + '-01' : y + '-' + pad(m + 1);
     show('<div class="monthhead"><button onclick="location.hash=\'#/calendar/' + prev + '\'" aria-label="Previous month">‹</button>' +
       '<h1>' + MON_LA_NOM[m - 1] + ' ' + y + '</h1><button onclick="location.hash=\'#/calendar/' + next + '\'" aria-label="Next month">›</button></div>' +
+      '<p class="legend"><span class="opmark">✠</span> Feast or saint of the Order <span class="sep">·</span> <span class="pen">Fast and abstinence</span> <span class="pen">Fast</span> <span class="pen">Abstinence</span> by the law of the Church <span class="sep">·</span> <span class="pen rule">Fast of the Rule</span></p>' +
       (data ? '<ul class="mlist">' + li + '</ul>' : '<p class="soonbox">This month is outside the calendar (2026–2040).</p>') +
-      '<p class="foot">Calendar of the Order of Preachers, 1962 rubrics.</p>');
+      '<p class="foot">Calendar of the Order of Preachers, 1962 rubrics. Fasts and abstinence according to the Code of Canon Law (1917); local laws and dispensations of the time may have differed. The Rule of 1923 (article 37) adds the fasts on the vigils of St. Catherine of Siena, St. Dominic and the Most Holy Rosary, and commends fasting on all Fridays.</p>');
   }
 
   /* ---------- Little Office ---------- */
@@ -197,6 +230,8 @@
       case 'note': return '<p class="edn">' + b.x + '</p>';
       case 'v': return '<p class="vr-l"><i class="r vr">℣.</i> ' + b.x + '</p>';
       case 'r': return '<p class="vr-l"><i class="r vr">℟.</i> ' + b.x + '</p>';
+      case 's': return '<p class="stz">' + b.x + '</p>';
+      case 'bi': return '<div class="bi b-' + b.k + '"><div class="lat">' + b.la + '</div><div class="eng">' + b.en + '</div></div>';
       case 'l': return '<p class="lit">' + b.x + (b.r ? ' <i class="lr">' + b.r + '</i>' : '') + '</p>';
       default: return '<p class="tx">' + b.x + '</p>';
     }
@@ -208,14 +243,15 @@
     if (!sec) sec = multi && file === 'prayers' ? D.sections[new Date().getHours() >= 14 ? 1 : 0] : D.sections[0];
     crumbs('<a href="#/">Home</a> › ' + crumb);
     const tabs = multi ? '<div class="seg tabs">' + D.sections.map(x => '<a href="#/' + base + '/' + x.id + '"' +
-      (x === sec ? ' class="on"' : '') + '>' + x.title + '</a>').join('') + '</div>' : '';
+      (x === sec ? ' class="on"' : '') + '>' + x.title.replace(/^To /, '').replace(/ (of Siena|of Lima|Aquinas)$/, '') + '</a>').join('') + '</div>' : '';
     const heads = sec.blocks.filter(b => b.t === 'h2');
     const toc = heads.length > 4 ? '<details class="jump"><summary>Contents</summary><ol>' + heads.map((h, k) =>
       '<li><a href="#" data-j="' + k + '">' + h.x + '</a></li>').join('') + '</ol></details>' : '';
-    show('<div class="title"><img class="orn" src="img/shield-sm.png" alt=""><h1>' + (multi ? sec.title : D.title) + '</h1>' +
+    show('<div class="title"><img class="orn" src="img/shield-sm.png" alt=""><h1>' + (file === 'prayers' ? sec.title : D.title) + '</h1>' +
       '<div class="sub">' + D.sub + '</div></div>' + tabs + toc +
-      '<article class="read">' + sec.blocks.map(block).join('') + '</article>' +
-      '<div class="fleuron">✠</div><p class="foot">From <i>' + D.source + '</i>.</p>');
+      '<article class="read' + (sec.blocks.some(b => b.t === 'bi') ? ' bil' : '') + '">' + sec.blocks.map(block).join('') + '</article>' +
+      '<div class="fleuron">✠</div><p class="foot">' + D.source + '</p>');
+    const bil = $('.read.bil'); if (bil) setLangClass(bil);
     document.querySelectorAll('[data-j]').forEach(a => a.onclick = e => {
       e.preventDefault(); const h = document.querySelectorAll('.read h2.pt')[+a.dataset.j]; if (h) h.scrollIntoView({ behavior: 'smooth' });
     });
@@ -229,6 +265,9 @@
       else if (p[0] === 'rule') await rule(p[1]);
       else if (p[0] === 'calendar') await month(p[1] || todayISO().slice(0, 7));
       else if (p[0] === 'prayers') await reading('prayers', p[1], 'prayers', 'Prayers');
+      else if (p[0] === 'observances') await reading('observances', p[1], 'observances', 'Observances');
+      else if (p[0] === 'devotions') await reading('devotions', p[1], 'devotions', 'Devotions');
+      else if (p[0] === 'penitential') await reading('penitential', p[1], 'penitential', 'Penitential Psalms');
       else if (p[0] === 'exercises') await reading('exercises', p[1], 'exercises', 'Spiritual Exercises');
       else await home();
     } catch (e) {
@@ -238,5 +277,5 @@
   window.addEventListener('hashchange', route);
   applySettings();
   route();
-  if ('serviceWorker' in navigator && location.protocol !== 'file:') navigator.serviceWorker.register('sw.js').catch(() => {});
+  if ('serviceWorker' in navigator && location.protocol !== 'file:') navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).catch(() => {});
 })();

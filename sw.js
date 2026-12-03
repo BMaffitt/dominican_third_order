@@ -1,4 +1,4 @@
-const VERSION = 'top-v3';
+const VERSION = 'top-v5';
 const FILES = [
   "./",
   "app.js",
@@ -19,6 +19,9 @@ const FILES = [
   "data/cal/2040.json",
   "data/little-office.json",
   "data/rule.json",
+  "data/penitential.json",
+  "data/observances.json",
+  "data/devotions.json",
   "data/exercises.json",
   "data/prayers.json",
   "fonts/eb-garamond-latin-400-italic.woff2",
@@ -49,7 +52,7 @@ self.addEventListener('activate', e => {
 self.addEventListener('fetch', e => {
   if (e.request.method !== 'GET') return;
   e.respondWith(
-    fetch(e.request).then(r => {
+    fetch(e.request, {cache: 'no-cache'}).then(r => {
       if (r.ok && new URL(e.request.url).origin === location.origin) {
         const copy = r.clone(); caches.open(VERSION).then(c => c.put(e.request, copy));
       }
