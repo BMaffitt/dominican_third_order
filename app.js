@@ -78,14 +78,14 @@
   const HOUR_EN = { matutinum: 'Matins', laudes: 'Lauds', prima: 'Prime', tertia: 'Terce', sexta: 'Sext', nona: 'None', vesperae: 'Vespers', completorium: 'Compline' };
   const HOUR_LA = { matutinum: 'Ad Matutinum', laudes: 'Ad Laudes', prima: 'Ad Primam', tertia: 'Ad Tertiam', sexta: 'Ad Sextam', nona: 'Ad Nonam', vesperae: 'Ad Vesperas', completorium: 'Ad Completorium' };
   const PEN = { fa: 'Fast and abstinence', f: 'Fast', a: 'Abstinence' };
+  // one clear line per obligation: who requires it, then what
   function penance(e, long) {
     if (!e || !e.p) return [];
     const out = [];
-    e.p.forEach(t => {
-      if (PEN[t]) out.push('<span class="pen">' + PEN[t] + (long ? ' <small>(law of the Church)</small>' : '') + '</span>');
-      if (t === 'rv') out.push('<span class="pen rule">Fast of the Rule' + (long ? ' · ' + esc(e.rv) : '') + '</span>');
-      if (t === 'rf' && long) out.push('<span class="pen soft">Friday: fasting commended by the Rule</span>');
-    });
+    const ch = e.p.find(t => PEN[t]);
+    if (ch) out.push('<div class="obs ch"><span class="who">Church</span><span class="what">' + PEN[ch] + '</span></div>');
+    if (e.p.includes('rv')) out.push('<div class="obs ru"><span class="who">Rule</span><span class="what">Fast · ' + esc(e.rv) + '</span></div>');
+    if (long && e.p.includes('rf')) out.push('<div class="obs soft"><span class="who">Rule</span><span class="what">Friday · fasting commended</span></div>');
     return out;
   }
   async function home() {
@@ -110,7 +110,7 @@
       const d = addDays(s, i), w = await dayInfo(d), dd = parse(d);
       week += '<li><span class="wd">' + DAY_SH[dd.getDay()] + ' <b>' + dd.getDate() + '</b></span><span class="wf">' +
         '<span class="cdot" style="background:' + (w ? COLOR_HEX[w.col] : 'transparent') + '"></span>' + (w ? esc(w.f) : '—') +
-        (w && w.op ? ' <span class="opmark">✠</span>' : '') + '</span><span class="wp">' + (w ? penance(w, false).join('') : '') + '</span></li>';
+        (w && w.op ? ' <span class="opmark">✠</span>' : '') + '</span><div class="wp">' + (w ? penance(w, false).join('') : '') + '</div></li>';
     }
     const entry = (href, t, d, n) => '<a class="h-item" href="' + href + '"><span class="n">' + n + '</span><span class="t">' + t + '</span><span class="d">' + d + '</span></a>';
     show(
@@ -160,12 +160,17 @@
         (e ? esc(e.f) : '—') + (e && e.op ? ' <span class="opmark" title="Feast of the Order">✠</span>' : '') + '</div><div class="k">' + (e && CLASS[e.c] ? CLASS[e.c] : '') +
         (e && e.m ? ' · Commemoratio: ' + e.m.map((c, i) => esc(c) + (e.mo && e.mo.includes(i) ? ' <span class="opmark">✠</span>' : '')).join('; ') : '') + '</div>' +
         (e && e.an ? '<div class="k an">' + esc(e.an) + '</div>' : '') +
-        (pen.length ? '<div class="k pens">' + pen.join('') + '</div>' : '') + '</div></li>';
+        (pen.length ? '<div class="pens">' + pen.join('') + '</div>' : '') + '</div></li>';
     }
     const prev = m === 1 ? (y - 1) + '-12' : y + '-' + pad(m - 1), next = m === 12 ? (y + 1) + '-01' : y + '-' + pad(m + 1);
     show('<div class="monthhead"><button onclick="location.hash=\'#/calendar/' + prev + '\'" aria-label="Previous month">‹</button>' +
       '<h1>' + MON_LA_NOM[m - 1] + ' ' + y + '</h1><button onclick="location.hash=\'#/calendar/' + next + '\'" aria-label="Next month">›</button></div>' +
-      '<p class="legend"><span class="opmark">✠</span> Feast or saint of the Order <span class="sep">·</span> <span class="pen">Fast and abstinence</span> <span class="pen">Fast</span> <span class="pen">Abstinence</span> by the law of the Church <span class="sep">·</span> <span class="pen rule">Fast of the Rule</span></p>' +
+      '<details class="key"><summary>What the markings mean</summary><dl>' +
+        '<dt><span class="obs ch"><span class="who">Church</span></span></dt><dd><b>Fast and abstinence</b>, <b>Fast</b> or <b>Abstinence</b>, required of all Catholics by the law of the Church (Code of 1917).</dd>' +
+        '<dt><span class="obs ru"><span class="who">Rule</span></span></dt><dd><b>Fast</b> required of tertiaries by the Rule (article 37), on the vigils of St. Catherine (April 29), St. Dominic (August 3) and the Holy Rosary (October 6). The Rule also commends fasting on every Friday.</dd>' +
+        '<dt><span class="opmark big">✠</span></dt><dd>A feast or saint of the Order of Preachers.</dd>' +
+        '<dt><span class="bar-c col-violet keybar"></span></dt><dd>The bar at the left shows the liturgical colour of the day.</dd>' +
+      '</dl></details>' +
       (data ? '<ul class="mlist">' + li + '</ul>' : '<p class="soonbox">This month is outside the calendar (2026–2040).</p>') +
       '<p class="foot">Calendar of the Order of Preachers, 1962 rubrics. Fasts and abstinence according to the Code of Canon Law (1917); local laws and dispensations of the time may have differed. The Rule of 1923 (article 37) adds the fasts on the vigils of St. Catherine of Siena, St. Dominic and the Most Holy Rosary, and commends fasting on all Fridays.</p>');
   }

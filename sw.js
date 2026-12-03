@@ -1,4 +1,4 @@
-const VERSION = 'top-v5';
+const VERSION = 'top-v6';
 const FILES = [
   "./",
   "app.js",

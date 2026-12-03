@@ -259,3 +259,24 @@ main{outline:none}
 .tabs{display:flex;max-width:none;justify-content:center;gap:4px 18px;flex-wrap:wrap;border:0;border-radius:0;background:transparent;overflow:visible;margin:0 auto 22px;padding-bottom:2px;border-bottom:1px solid var(--rule)}
 .tabs a{flex:none;padding:6px 2px 8px;margin-bottom:-1px;border-bottom:2px solid transparent;white-space:nowrap;font-size:.95em}
 .tabs a.on{background:transparent;color:var(--red);border-bottom-color:var(--red)}
+/* fast & abstinence: one labelled line per obligation */
+.obs{display:flex;align-items:baseline;gap:8px;font-size:.84em;line-height:1.35;color:var(--red)}
+.obs .who{flex:none;min-width:4.2em;text-align:center;font-size:.78em;font-variant:small-caps;letter-spacing:.08em;padding:1px 6px;border-radius:4px;border:1px solid currentColor;line-height:1.5}
+.obs.ru .who{background:var(--red);color:var(--paper);border-color:var(--red)}
+.obs.soft{color:var(--soft)}
+.obs.soft .who{border-color:var(--rule)}
+.obs .what{font-weight:600}
+.obs.soft .what{font-weight:400;font-style:italic}
+.pens{margin-top:6px;display:flex;flex-direction:column;gap:4px}
+.h-pen{margin:14px auto 0;display:inline-flex;flex-direction:column;gap:5px;align-items:flex-start;text-align:left}
+.h-week .wp{grid-column:2;display:flex;flex-direction:column;gap:3px;margin-top:2px}
+.h-week .wp:empty{display:none}
+.key{margin:0 0 16px;border:1px solid var(--rule);border-radius:10px;background:var(--card);padding:0 14px;font-size:.88em}
+.key summary{cursor:pointer;padding:10px 0;color:var(--soft);font-variant:small-caps;letter-spacing:.06em}
+.key summary::marker{color:var(--red)}
+.key dl{display:grid;grid-template-columns:5.2em 1fr;gap:10px 12px;margin:2px 0 14px;align-items:baseline}
+.key dt{margin:0;display:flex;justify-content:center}
+.key dd{margin:0;line-height:1.4}
+.key .obs{font-size:1em}
+.opmark.big{font-size:1.2em}
+.keybar{display:inline-block;width:5px;height:1.2em;border-radius:3px;position:static}
