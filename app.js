@@ -133,7 +133,7 @@
         '<section class="h-group"><h2>The Third Order</h2>' +
           entry('#/rule', 'The Rule', 'Of the Secular Third Order of St. Dominic, 1923', 'I') +
           entry('#/observances', 'Observances of the Tertiaries', 'The daily, monthly and yearly obligations of the Rule', 'II') +
-          entry('#/exercises', 'Spiritual Exercise of the Day', 'Resolutions, Mass, examens, spiritual reading, mortification', 'III') +
+          entry('#/exercises', 'Spiritual Exercises of the Brethren and Sisters', 'Resolutions, Mass, examens, spiritual reading, mortification', 'III') +
           entry('#/calendar/' + todayISO().slice(0, 7), 'The Calendar', 'Dominican rite, 1962, with the fasts of the Church and the Rule', 'IV') +
         '</section>' +
       '</div>' +
